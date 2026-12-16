@@ -8,9 +8,9 @@
 
 3. Configura: 
 
-    - **Required reviewers** asignando al usuario colaborador.
+    - **Required reviewers** asignando al usuario que aprobará. Incluye al propietario si se permitirá su autoaprobación.
 
-    - Activa **Prevent self-review**
+    - Desactiva **Prevent self-review** si el propietario del repositorio debe poder autoaprobar. El código solo permite esta excepción al propietario; los demás iniciadores necesitan otro revisor.
 
     - Restringe deployment branches a `main` (elige Selected branches and tags primero).
     
@@ -51,9 +51,9 @@ El job proposal ejecuta pruebas y publica `proposal.json` con los siguientes val
 
 2. Verifica que `execute` está esperando. 
 
-El iniciador no puede autoaprobar si se configuró la protección. 
+GitHub puede impedir la autoaprobación con **Prevent self-review**. Para permitirla al propietario, desactiva esa opción en el entorno; el código seguirá rechazando la autoaprobación de otros iniciadores.
 
-3. El segundo usuario debe seleccionar **Review deployments**, elegir `lab-approval` y luego seleccionar **Approve and deploy** (no se despliega infraestructura: es solo el nombre del mecanismo).
+3. El revisor permitido debe seleccionar **Review deployments**, elegir `lab-approval` y luego seleccionar **Approve and deploy** (no se despliega infraestructura: es solo el nombre del mecanismo). El propietario puede aprobar su propia ejecución si está entre los revisores permitidos y **Prevent self-review** está desactivado; los demás iniciadores necesitan otro revisor.
 
 Puede rechazar en otra ejecución para comprobar que no se crea el issue. Inicia un run nuevo tras verificar el estado anterior.
 

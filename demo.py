@@ -63,12 +63,13 @@ def propose():
     print(json.dumps(p, ensure_ascii=False))
     print('SHA256:', hashlib.sha256((RUNS / 'proposal.json').read_bytes()).hexdigest())
 
-def approval_ok(history, actor):
+def approval_ok(history, actor, repository_owner):
     # Historial de revisiones de deployments de esta ejecución.
-    # Exigir un revisor humano distinto del iniciador; no usar un booleano suministrado por el modelo.
+    # Solo el propietario del repositorio puede autoaprobar; no usar un booleano del modelo.
     relevant = [r for r in history if any(e.get('name') == 'lab-approval' for e in r.get('environments', []))]
+    actor_is_owner = actor.lower() == repository_owner.lower()
     return any(r.get('state', '').lower() == 'approved' and r.get('user', {}).get('login')
-               and r['user']['login'].lower() != actor.lower() for r in relevant) and not any(r.get('state','').lower() == 'rejected' for r in relevant)
+               and (r['user']['login'].lower() != actor.lower() or actor_is_owner) for r in relevant) and not any(r.get('state','').lower() == 'rejected' for r in relevant)
 
 def execute():
     ctx = context()
@@ -82,9 +83,10 @@ def execute():
     if p != proposal(ctx) or os.environ.get('GITHUB_REF') != 'refs/heads/main' or ctx['GITHUB_RUN_ATTEMPT'] != '1':
         return finish('blocked: proposal/ref/attempt mismatch', 1)
     status, history = api('GET', '/repos/' + ctx['GITHUB_REPOSITORY'] + '/actions/runs/' + ctx['GITHUB_RUN_ID'] + '/approvals')
-    if status != 200 or not isinstance(history, list) or not approval_ok(history, ctx['GITHUB_ACTOR']):
+    repository_owner = ctx['GITHUB_REPOSITORY'].split('/', 1)[0]
+    if status != 200 or not isinstance(history, list) or not approval_ok(history, ctx['GITHUB_ACTOR'], repository_owner):
         ev['approval_http_status'] = status
-        return finish('blocked: no verified independent approval', 1)
+        return finish('blocked: no verified approval', 1)
     ev['approval_reviewers'] = [r.get('user', {}).get('login') for r in history if r.get('state','').lower() == 'approved' and any(e.get('name') == 'lab-approval' for e in r.get('environments', []))]
     ev['proposal_sha256'] = hashlib.sha256((RUNS / 'proposal.json').read_bytes()).hexdigest()
     status, body = api('POST', '/repos/' + ctx['GITHUB_REPOSITORY'] + '/issues', p['payload'])
