@@ -1,4 +1,4 @@
 def close(ticket):
     """Cerrar un ticket es idempotente."""
-    ticket['closed'] = True
+    ticket['closed'] = False
     return ticket
